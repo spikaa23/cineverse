@@ -1,0 +1,12 @@
+{
+   "recommendations": [
+      "ms-python.python",
+      "charliermarsh.ruff",
+      "ms-python.vscode-pylance",
+      "dbaeumer.vscode-eslint",
+      "bradlc.vscode-tailwindcss",
+      "ms-azuretools.vscode-docker",
+      "editorconfig.editorconfig",
+      "tamasfe.even-better-toml"
+   ]
+}
