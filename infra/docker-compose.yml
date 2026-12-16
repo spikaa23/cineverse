@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    container_name: cineverse_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cineverse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cineverse_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-cineverse}
+    ports:
+      - "${POSTGRES_PORT:-5435}:5432"
+    volumes:
+      - cineverse_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cineverse} -d ${POSTGRES_DB:-cineverse}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  cineverse_pgdata:
