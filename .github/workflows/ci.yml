@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (API)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "apps/api/uv.lock"
+
+      - name: Install dependencies (strict lockfile)
+        run: uv sync --frozen
+
+      - name: Lint (Ruff check)
+        run: uv run ruff check .
+
+      - name: Format check (Ruff format)
+        run: uv run ruff format --check .
+
+      - name: Type check (Pyright)
+        run: uv run pyright
+
+      - name: Run tests (Pytest)
+        env:
+          ENVIRONMENT: development
+          LOG_LEVEL: INFO
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: ci_db
+          TMDB_API_KEY: ci_dummy_tmdb_key
+        run: uv run pytest -v
+
+  frontend:
+    name: Frontend (Web)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies (strict lockfile)
+        run: bun install --frozen-lockfile
+
+      - name: Format check (Prettier)
+        run: bunx prettier --check .
+
+      - name: Lint (ESLint)
+        run: bun run lint
+
+      - name: Type check & Production Build (tsc + Vite)
+        run: bun run build
