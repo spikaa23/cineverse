@@ -3,6 +3,7 @@ name = "cineverse"
 version = "0.1.0"
 requires-python = ">=3.15"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi>=0.168.1",
     "loguru>=0.8.0",
     "orjson>=3.13.0",
