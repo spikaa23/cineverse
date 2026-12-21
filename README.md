@@ -68,4 +68,4 @@ cd apps/web && bun run lint && bun run build
 ```
 
 ## License
-This project is licensed under the MIT License - see the [LICENSE](https://github.com/spikaa23/cineverse/blob/main/LICENSE) file for the details.
+This project is licensed under the MIT License - see the [LICENSE](https://github.com/spikaa23/cineverse?tab=readme-ov-file) file for the details.
