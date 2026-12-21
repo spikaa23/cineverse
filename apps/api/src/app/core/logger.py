@@ -1,3 +1,4 @@
+import inspect
 import logging
 import sys
 from types import FrameType
@@ -17,10 +18,10 @@ class InterceptHandler(logging.Handler):
         except ValueError:
             level = record.levelno
 
-        frame: FrameType | None = logging.currentframe()
-        depth = 2
+        frame: FrameType | None = inspect.currentframe()
+        depth = 0
 
-        while frame and frame.f_code.co_filename == logging.__file__:
+        while frame and (depth == 0 or frame.f_code.co_filename == logging.__file__):
             frame = frame.f_back
             depth += 1
 
@@ -64,6 +65,7 @@ def setup_logging(settings: Settings) -> None:
     )
 
     logging.basicConfig(handlers=[InterceptHandler()], level=0, force=True)
+    logging.getLogger("redis").setLevel(logging.INFO)
 
     for logger_name in ("uvicorn", "uvicorn.error", "uvicorn.access", "sqlalchemy.engine.Engine"):
         target_logger = logging.getLogger(logger_name)
