@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
 from sqlalchemy import text
 
+from app.api.error_handlers import register_exception_handlers
 from app.api.middlewares import request_context_middleware
 from app.api.v1 import api_v1_router
 from app.core.config import get_settings
@@ -53,6 +54,8 @@ def create_app() -> FastAPI:
         redoc_url="/redoc",
         lifespan=lifespan,
     )
+
+    register_exception_handlers(app)
 
     app.add_middleware(
         CORSMiddleware,

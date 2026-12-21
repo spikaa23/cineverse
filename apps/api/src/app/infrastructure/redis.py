@@ -17,3 +17,8 @@ def create_redis_client() -> Redis:
 
 
 redis_client: Redis = create_redis_client()
+
+
+def get_redis_client() -> Redis:
+    """Provide the shared async Redis client instance"""
+    return redis_client
