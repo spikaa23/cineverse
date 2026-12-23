@@ -17,6 +17,29 @@ jobs:
     defaults:
       run:
         working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: ci_db
+        ports:
+          - 5435:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_user -d ci_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6378:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
 
     steps:
       - name: Checkout repository
@@ -40,6 +63,20 @@ jobs:
       - name: Type check (Pyright)
         run: uv run pyright
 
+      - name: Run database migrations (Alembic)
+        env:
+          ENVIRONMENT: development
+          LOG_LEVEL: INFO
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: ci_db
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: 5435
+          REDIS_HOST: localhost
+          REDIS_PORT: 6378
+          TMDB_API_KEY: ci_dummy_tmdb_key
+          JWT_SECRET_KEY: ci_dummy_jwt_secret_key_at_least_32_bytes_long
+        run: uv run alembic upgrade head
       - name: Run tests (Pytest)
         env:
           ENVIRONMENT: development
@@ -47,9 +84,13 @@ jobs:
           POSTGRES_USER: ci_user
           POSTGRES_PASSWORD: ci_password
           POSTGRES_DB: ci_db
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: 5435
+          REDIS_HOST: localhost
+          REDIS_PORT: 6378
           TMDB_API_KEY: ci_dummy_tmdb_key
+          JWT_SECRET_KEY: ci_dummy_jwt_secret_key_at_least_32_bytes_long
         run: uv run pytest -v
-
   frontend:
     name: Frontend (Web)
     runs-on: ubuntu-latest
