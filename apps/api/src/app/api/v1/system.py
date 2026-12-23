@@ -31,7 +31,7 @@ class ReadinessCheckResponse(BaseModel):
 
 
 async def _check_postgres(session: AsyncSession) -> bool:
-    """Exclude lightweight query to verify database connectivity"""
+    """Execute a lightweight query to verify database connectivity"""
     try:
         await session.execute(text("SELECT 1"))
     except Exception as exc:

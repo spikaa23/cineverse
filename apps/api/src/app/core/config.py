@@ -33,6 +33,19 @@ class Settings(BaseSettings):
     redis_port: int = Field(default=6378, ge=1024, le=65535, description="Redis port")
     redis_db: int = Field(default=0, ge=0, description="Redis database index")
 
+    jwt_secret_key: SecretStr = Field(
+        ..., min_length=32, description="Secret key used to sign JWT tokens"
+    )
+    jwt_algorithm: Literal["HS256", "HS384", "HS512"] = Field(
+        default="HS256", description="JWT signing algorithm"
+    )
+    access_token_expire_minutes: int = Field(
+        default=15, ge=1, le=1440, description="Access token TTL in minutes"
+    )
+    refresh_token_expire_days: int = Field(
+        default=30, ge=1, le=365, description="Refresh token TTL in days"
+    )
+
     cors_origins: list[str] = Field(
         default=["http://localhost:5173", "http://127.0.0.1:5173"],
         description="Allowed CORS origins for frontend clients",
