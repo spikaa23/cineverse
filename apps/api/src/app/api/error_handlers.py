@@ -34,6 +34,7 @@ def _build_error_response(
     message: str,
     request_id: str | None,
     details: dict[str, object] | list[dict[str, object]] | None = None,
+    extra_headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     """Build a JSONResponse conforming to the unified ErrorResponse schema"""
     payload = ErrorResponse(
@@ -44,11 +45,16 @@ def _build_error_response(
             details=details,
         )
     )
-    headers = {"X-Request-ID": request_id} if request_id else None
+    headers: dict[str, str] = {}
+    if extra_headers:
+        headers.update(extra_headers)
+    if request_id:
+        headers["X-Request-ID"] = request_id
+
     return JSONResponse(
         status_code=status_code,
         content=payload.model_dump(mode="json", exclude_none=True),
-        headers=headers,
+        headers=headers or None,
     )
 
 
@@ -65,6 +71,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             message=exc.message,
             request_id=_get_request_id(request),
             details=exc.details,
+            extra_headers=exc.headers,
         )
 
     @app.exception_handler(RequestValidationError)

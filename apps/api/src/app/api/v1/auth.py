@@ -1,8 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Response, status
+from fastapi import APIRouter, Cookie, Depends, Response, status
 
-from app.api.dependencies import AuthServiceDep, CurrentUserDep, SettingsDep
+from app.api.dependencies import AuthServiceDep, CurrentUserDep, SettingsDep, rate_limit
 from app.api.v1.schemas.auth import (
     AuthResponse,
     LoginRequest,
@@ -46,6 +46,7 @@ def _clear_refresh_cookie(response: Response, settings: Settings) -> None:
     "/register",
     response_model=AuthResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit(scope="auth:register", limit=5, window_seconds=60))],
 )
 async def register(
     payload: RegisterRequest,
@@ -70,7 +71,11 @@ async def register(
     )
 
 
-@router.post("/login", response_model=AuthResponse)
+@router.post(
+    "/login",
+    response_model=AuthResponse,
+    dependencies=[Depends(rate_limit(scope="auth:login", limit=5, window_seconds=60))],
+)
 async def login(
     payload: LoginRequest,
     response: Response,
@@ -92,7 +97,11 @@ async def login(
     )
 
 
-@router.post("/refresh", response_model=TokenResponse)
+@router.post(
+    "/refresh",
+    response_model=TokenResponse,
+    dependencies=[Depends(rate_limit(scope="auth:refresh", limit=10, window_seconds=60))],
+)
 async def refresh(
     response: Response,
     auth_service: AuthServiceDep,

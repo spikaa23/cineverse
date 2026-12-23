@@ -9,10 +9,12 @@ class AppError(Exception):
         message: str,
         *,
         details: dict[str, object] | list[dict[str, object]] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.message = message
         self.details = details
+        self.headers = headers
 
 
 class NotFoundError(AppError):
@@ -48,3 +50,10 @@ class BadRequestError(AppError):
 
     status_code = 400
     error_code = "bad_request"
+
+
+class TooManyRequestsError(AppError):
+    """Raised when a client exceeds the confiugured rate limit"""
+
+    status_code = 429
+    error_code = "rate_limit_exceeded"

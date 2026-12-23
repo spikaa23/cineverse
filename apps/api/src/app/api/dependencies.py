@@ -1,14 +1,18 @@
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from loguru import logger
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
-from app.core.exceptions import UnauthorizedError
+from app.core.exceptions import TooManyRequestsError, UnauthorizedError
 from app.infrastructure.database import get_db_session
 from app.infrastructure.models.user import User
+from app.infrastructure.rate_limiter import RedisRateLimiter
 from app.infrastructure.redis import get_redis_client
 from app.infrastructure.repositories.token_store import RefreshTokenStore
 from app.infrastructure.repositories.user import UserRepository
@@ -49,3 +53,53 @@ async def get_current_user(
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+
+
+def _extract_client_ip(request: Request) -> str:
+    """Resolve client IP from the direct TCP peer"""
+    return request.client.host if request.client else "unknown"
+
+
+def rate_limit(
+    *,
+    scope: str,
+    limit: int,
+    window_seconds: int,
+) -> Callable[[Request, RedisDep], Awaitable[None]]:
+    """Build a FastAPI dependency enforcing an atomic Redis sliding-window rate limit"""
+
+    async def _enforce_rate_limit(
+        request: Request,
+        redis: RedisDep,
+    ) -> None:
+        """Enforce a rate limit on the request"""
+        limiter = RedisRateLimiter(redis)
+        client_ip = _extract_client_ip(request)
+
+        try:
+            result = await limiter.check(
+                scope=scope,
+                identifier=client_ip,
+                limit=limit,
+                window_seconds=window_seconds,
+            )
+        except RedisError as exc:
+            logger.warning("Rate limiter bypassed because Redis is unavailable: {}", exc)
+            return
+
+        if not result.allowed:
+            raise TooManyRequestsError(
+                "Too many requests. Please try again later.",
+                headers={
+                    "Retry-After": str(result.retry_after_seconds),
+                    "X-RateLimit-Limit": str(result.limit),
+                    "X-RateLimit-Remaining": "0",
+                },
+            )
+
+        request.state.rate_limit_headers = {
+            "X-RateLimit-Limit": str(result.limit),
+            "X-RateLimit-Remaining": str(result.remaining),
+        }
+
+    return _enforce_rate_limit
