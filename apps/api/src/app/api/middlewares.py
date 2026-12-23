@@ -34,4 +34,9 @@ async def request_context_middleware(
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Process-Time"] = f"{process_time:.2f}ms"
 
+    rate_limit_headers: dict[str, str] | None = getattr(request.state, "rate_limit_headers", None)
+    if rate_limit_headers:
+        for header_name, header_value in rate_limit_headers.items():
+            response.headers.setdefault(header_name, header_value)
+
     return response
