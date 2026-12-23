@@ -1,33 +1,15 @@
 import asyncio
-from typing import Literal
 
 from fastapi import APIRouter, Response, status
 from loguru import logger
-from pydantic import BaseModel
 from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import DBSessionDep, RedisDep, SettingsDep
+from app.api.v1.schemas.system import HealthCheckResponse, ReadinessCheckResponse
 
 router = APIRouter(tags=["system"])
-
-
-class HealthCheckResponse(BaseModel):
-    """Schema for service liveness check response"""
-
-    status: Literal["ok"]
-    service: str
-    version: str
-    environment: str
-
-
-class ReadinessCheckResponse(BaseModel):
-    """Schema for service readiness check response including backing services"""
-
-    status: Literal["ready", "degraded"]
-    postgres: Literal["ok", "error"]
-    redis: Literal["ok", "error"]
 
 
 async def _check_postgres(session: AsyncSession) -> bool:
