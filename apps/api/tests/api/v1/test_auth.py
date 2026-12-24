@@ -14,7 +14,7 @@ def _unique_credentials(tag: str) -> tuple[str, str]:
 
 async def test_register_and_get_me_flow(integration_client: AsyncClient) -> None:
     """Verify user registration persists to PostgreSQL, sets refresh cookie, and unlocks /me"""
-    prefix = get_settings().api_v1_prefix
+    prefix = get_settings().api_prefix
     email, username = _unique_credentials("nolan")
 
     register_resp = await integration_client.post(
@@ -50,7 +50,7 @@ async def test_register_rejects_duplicate_email_and_username(
     integration_client: AsyncClient,
 ) -> None:
     """Verify duplicate email or username returns unified 409 Conflict error"""
-    prefix = get_settings().api_v1_prefix
+    prefix = get_settings().api_prefix
     email, username = _unique_credentials("dup")
     other_email, other_username = _unique_credentials("other")
 
@@ -82,7 +82,7 @@ async def test_login_success_and_invalid_credentials(
     integration_client: AsyncClient,
 ) -> None:
     """Verify login succeeds with valid credentials and returns identical 401 on failures"""
-    prefix = get_settings().api_v1_prefix
+    prefix = get_settings().api_prefix
     email, username = _unique_credentials("login")
     unknown_email_addr, _ = _unique_credentials("nobody")
 
@@ -120,7 +120,7 @@ async def test_refresh_token_rotation_revokes_old_token(
     integration_client: AsyncClient,
 ) -> None:
     """Verify /refresh rotates the token and invalidates the previous refresh JWT in Redis"""
-    prefix = get_settings().api_v1_prefix
+    prefix = get_settings().api_prefix
     email, username = _unique_credentials("rotate")
 
     reg = await integration_client.post(
@@ -147,7 +147,7 @@ async def test_refresh_token_rotation_revokes_old_token(
 
 async def test_logout_revokes_refresh_token(integration_client: AsyncClient) -> None:
     """Verify /logout returns 204 and prevents subsequent /refresh calls with the same token"""
-    prefix = get_settings().api_v1_prefix
+    prefix = get_settings().api_prefix
     email, username = _unique_credentials("logout")
 
     reg = await integration_client.post(
@@ -171,7 +171,7 @@ async def test_logout_revokes_refresh_token(integration_client: AsyncClient) -> 
 
 async def test_me_requires_bearer_token(integration_client: AsyncClient) -> None:
     """Verify /me returns unified 401 JSON when Authorization header is omitted"""
-    prefix = get_settings().api_v1_prefix
+    prefix = get_settings().api_prefix
 
     resp = await integration_client.get(f"{prefix}/auth/me")
 

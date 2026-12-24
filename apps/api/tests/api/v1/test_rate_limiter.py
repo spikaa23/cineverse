@@ -10,7 +10,7 @@ async def test_login_rate_limit_blocks_sixth_attempt(
     integration_client: AsyncClient,
 ) -> None:
     """Verify /auth/login enforces 5 req/60s limit and returns 429 with Retry-After"""
-    prefix = get_settings().api_v1_prefix
+    prefix = get_settings().api_prefix
     payload = {"email": "nobody@cineverse.app", "password": "WrongPassword!"}
 
     for expected_remaining in (4, 3, 2, 1, 0):
@@ -31,7 +31,7 @@ async def test_rate_limit_scopes_are_independent(
     integration_client: AsyncClient,
 ) -> None:
     """Verify exhausting /auth/login quota does not block /auth/register"""
-    prefix = get_settings().api_v1_prefix
+    prefix = get_settings().api_prefix
     login_payload = {"email": "nobody@cineverse.app", "password": "WrongPassword!"}
 
     for _ in range(5):
@@ -65,7 +65,7 @@ async def test_rate_limiter_fails_open_when_redis_is_unavailable(
     integration_client: AsyncClient,
 ) -> None:
     """Verify Redis outage does not crash rate-limited endpoints (fail-open strategy)"""
-    prefix = get_settings().api_v1_prefix
+    prefix = get_settings().api_prefix
     app.dependency_overrides[get_redis_client] = lambda: _BrokenRedisStub()
 
     resp = await integration_client.post(

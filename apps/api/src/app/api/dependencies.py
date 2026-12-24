@@ -16,6 +16,7 @@ from app.infrastructure.rate_limiter import RedisRateLimiter
 from app.infrastructure.redis import get_redis_client
 from app.infrastructure.repositories.token_store import RefreshTokenStore
 from app.infrastructure.repositories.user import UserRepository
+from app.infrastructure.tmdb.client import TMDBClient
 from app.services.auth import AuthService
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -103,3 +104,11 @@ def rate_limit(
         }
 
     return _enforce_rate_limit
+
+
+def get_tmdb_client(request: Request) -> TMDBClient:
+    """Provide TMDBClient backed by the application-wide pooled httpx.AsyncClient"""
+    return TMDBClient(request.app.state.tmdb_http_client)
+
+
+TMDBClientDep = Annotated[TMDBClient, Depends(get_tmdb_client)]
