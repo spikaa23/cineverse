@@ -34,7 +34,7 @@ async def test_readiness_check_returns_ready(app: FastAPI, client: AsyncClient) 
     app.dependency_overrides[get_db_session] = override_db
     app.dependency_overrides[get_redis_client] = lambda: _HealthyRedisStub()
 
-    response = await client.get(f"{settings.api_v1_prefix}/health/ready")
+    response = await client.get(f"{settings.api_prefix}/health/ready")
 
     assert response.status_code == 200
     assert response.json() == {"status": "ready", "postgres": "ok", "redis": "ok"}
@@ -52,7 +52,7 @@ async def test_readiness_check_returns_503_when_redis_fails(
     app.dependency_overrides[get_db_session] = override_db
     app.dependency_overrides[get_redis_client] = lambda: _FailingRedisStub()
 
-    response = await client.get(f"{settings.api_v1_prefix}/health/ready")
+    response = await client.get(f"{settings.api_prefix}/health/ready")
 
     assert response.status_code == 503
     assert response.json() == {"status": "degraded", "postgres": "ok", "redis": "error"}
@@ -98,7 +98,7 @@ async def test_health_check_returns_ok_and_context_headers(client: AsyncClient) 
     """Verify /health returns service metadata and middleware tracing headers."""
     settings = get_settings()
 
-    response = await client.get(f"{settings.api_v1_prefix}/health")
+    response = await client.get(f"{settings.api_prefix}/health")
 
     assert response.status_code == 200
     assert response.json() == {
@@ -117,7 +117,7 @@ async def test_health_check_preserves_incoming_request_id(client: AsyncClient) -
     custom_id = "test-trace-id-123"
 
     response = await client.get(
-        f"{settings.api_v1_prefix}/health",
+        f"{settings.api_prefix}/health",
         headers={"X-Request-ID": custom_id},
     )
 

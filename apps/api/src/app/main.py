@@ -13,10 +13,11 @@ from app.core.config import get_settings
 from app.core.logger import setup_logging
 from app.infrastructure.database import engine
 from app.infrastructure.redis import redis_client
+from app.infrastructure.tmdb.client import TMDBClient
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """Manage application startup and graceful shutdown lifecycle"""
     settings = get_settings()
     logger.info(
@@ -33,12 +34,22 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     await redis_client.ping()
     logger.info("Redis connection verified successfully")
 
-    yield
+    tmdb_http_client = TMDBClient.create_http_client(
+        bearer_token=settings.tmdb_api_read_access_token.get_secret_value(),
+        base_url=settings.tmdb_base_url,
+        timeout_seconds=settings.tmdb_timeout_seconds,
+    )
 
-    await redis_client.aclose()
-    await engine.dispose()
-    logger.info("Database and Redis pools closed. Shutting down {}", settings.app_name)
-    await logger.complete()
+    app.state.tmdb_http_client = tmdb_http_client
+
+    try:
+        yield
+    finally:
+        await tmdb_http_client.aclose()
+        await engine.dispose()
+        await redis_client.aclose()
+        logger.info("Database, Redis and HTTP pools closed. Shutting down {}", settings.app_name)
+        await logger.complete()
 
 
 def create_app() -> FastAPI:
@@ -49,7 +60,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
-        openapi_url=f"{settings.api_v1_prefix}/openapi.json",
+        openapi_url=f"{settings.api_prefix}/openapi.json",
         docs_url="/docs",
         redoc_url="/redoc",
         lifespan=lifespan,
@@ -67,7 +78,7 @@ def create_app() -> FastAPI:
 
     app.middleware("http")(request_context_middleware)
 
-    app.include_router(api_v1_router, prefix=settings.api_v1_prefix)
+    app.include_router(api_v1_router, prefix=settings.api_prefix)
 
     return app
 

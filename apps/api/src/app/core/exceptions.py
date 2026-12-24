@@ -57,3 +57,10 @@ class TooManyRequestsError(AppError):
 
     status_code = 429
     error_code = "rate_limit_exceeded"
+
+
+class ExternalServiceError(AppError):
+    """Raised when an upstream external API fails or times out"""
+
+    status_code = 502
+    error_code = "external_service_error"

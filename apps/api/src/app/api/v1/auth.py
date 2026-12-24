@@ -27,7 +27,7 @@ def _set_refresh_cookie(response: Response, refresh_token: str, settings: Settin
         httponly=True,
         secure=settings.environment == "production",
         samesite="lax",
-        path=f"{settings.api_v1_prefix}/auth",
+        path=f"{settings.api_prefix}/auth",
     )
 
 
@@ -38,7 +38,7 @@ def _clear_refresh_cookie(response: Response, settings: Settings) -> None:
         httponly=True,
         secure=settings.environment == "production",
         samesite="lax",
-        path=f"{settings.api_v1_prefix}/auth",
+        path=f"{settings.api_prefix}/auth",
     )
 
 

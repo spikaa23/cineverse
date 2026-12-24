@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
         default="INFO", description="Logging level"
     )
-    api_v1_prefix: str = Field(default="/api/v1", description="API v1 URL prefix")
+    api_prefix: str = Field(default="/api/v1", description="API URL prefix for versioning")
 
     postgres_user: str = Field(..., description="PostgreSQL user name")
     postgres_password: SecretStr = Field(..., description="PostgreSQL user password")
@@ -51,7 +51,20 @@ class Settings(BaseSettings):
         description="Allowed CORS origins for frontend clients",
     )
 
-    tmdb_api_key: SecretStr = Field(..., description="TMDB API key")
+    tmdb_api_read_access_token: SecretStr = Field(
+        ...,
+        min_length=10,
+        description="TMDB API Read Access Token (sent via Authorization: Bearer header)",
+    )
+    tmdb_base_url: str = Field(
+        default="https://api.themoviedb.org/3", description="Base URL for TMDB API v3 REST API"
+    )
+    tmdb_timeout_seconds: float = Field(
+        default=10.0,
+        ge=1.0,
+        le=60.0,
+        description="Timeout for TMDB API HTTP requests in seconds",
+    )
 
     model_config = SettingsConfigDict(
         env_file=str(ROOT_ENV_FILE),
