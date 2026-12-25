@@ -15,12 +15,14 @@ from app.infrastructure.models.user import User
 from app.infrastructure.rate_limiter import RedisRateLimiter
 from app.infrastructure.redis import get_redis_client
 from app.infrastructure.repositories.catalog_cache import CatalogCache
+from app.infrastructure.repositories.library import LibraryRepository
 from app.infrastructure.repositories.movie import MovieRepository
 from app.infrastructure.repositories.token_store import RefreshTokenStore
 from app.infrastructure.repositories.user import UserRepository
 from app.infrastructure.tmdb.client import TMDBClient
 from app.services.auth import AuthService
 from app.services.catalog import CatalogService
+from app.services.library import LibraryService
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 DBSessionDep = Annotated[AsyncSession, Depends(get_db_session)]
@@ -132,3 +134,18 @@ def get_catalog_service(
 
 
 CatalogServiceDep = Annotated[CatalogService, Depends(get_catalog_service)]
+
+
+def get_library_service(
+    session: DBSessionDep,
+    catalog_service: CatalogServiceDep,
+) -> LibraryService:
+    """Assemble LibraryService sharing the request-scoped DB session with CatalogService"""
+    return LibraryService(
+        session=session,
+        library_repo=LibraryRepository(session),
+        catalog_service=catalog_service,
+    )
+
+
+LibraryServiceDep = Annotated[LibraryService, Depends(get_library_service)]

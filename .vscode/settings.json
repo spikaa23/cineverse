@@ -3,6 +3,7 @@
   "files.encoding": "utf8",
   "editor.formatOnSave": true,
   "editor.tabSize": 2,
+  "ruff.configuration": "apps/api/pyproject.toml",
   "[python]": {
     "editor.tabSize": 4,
     "editor.defaultFormatter": "charliermarsh.ruff",
