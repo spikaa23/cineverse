@@ -14,10 +14,13 @@ from app.infrastructure.database import get_db_session
 from app.infrastructure.models.user import User
 from app.infrastructure.rate_limiter import RedisRateLimiter
 from app.infrastructure.redis import get_redis_client
+from app.infrastructure.repositories.catalog_cache import CatalogCache
+from app.infrastructure.repositories.movie import MovieRepository
 from app.infrastructure.repositories.token_store import RefreshTokenStore
 from app.infrastructure.repositories.user import UserRepository
 from app.infrastructure.tmdb.client import TMDBClient
 from app.services.auth import AuthService
+from app.services.catalog import CatalogService
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 DBSessionDep = Annotated[AsyncSession, Depends(get_db_session)]
@@ -112,3 +115,20 @@ def get_tmdb_client(request: Request) -> TMDBClient:
 
 
 TMDBClientDep = Annotated[TMDBClient, Depends(get_tmdb_client)]
+
+
+def get_catalog_service(
+    session: DBSessionDep,
+    redis: RedisDep,
+    tmdb_client: TMDBClientDep,
+) -> CatalogService:
+    """Assemble CatalogService with DB repository, Redis cache, and pooled TMDB client"""
+    return CatalogService(
+        session=session,
+        movie_repo=MovieRepository(session),
+        cache=CatalogCache(redis),
+        tmdb_client=tmdb_client,
+    )
+
+
+CatalogServiceDep = Annotated[CatalogService, Depends(get_catalog_service)]
