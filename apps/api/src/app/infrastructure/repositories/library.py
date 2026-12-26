@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Any
+from typing import Any, Final
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, UnaryExpression, delete, func, select
@@ -38,6 +38,15 @@ class LibraryPage:
 
 class LibraryRepository:
     """Data-access repository for UserMovieEntry with BOLA-safe user scoping"""
+
+    _SORT_COLUMNS: Final[frozendict[LibrarySortBy, InstrumentedAttribute[Any]]] = frozendict(
+        {  # pyright: ignore[reportCallIssue]
+            LibrarySortBy.UPDATED_AT: UserMovieEntry.updated_at,
+            LibrarySortBy.CREATED_AT: UserMovieEntry.created_at,
+            LibrarySortBy.PERSONAL_RATING: UserMovieEntry.personal_rating,
+            LibrarySortBy.WATCHED_AT: UserMovieEntry.watched_at,
+        }
+    )
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -143,20 +152,15 @@ class LibraryRepository:
         result = await self._session.execute(stmt)
         return result.scalar_one_or_none() is not None
 
-    @staticmethod
+    @classmethod
     def _build_order_by(
+        cls,
         *,
         sort_by: LibrarySortBy,
         sort_order: SortOrder,
     ) -> tuple[UnaryExpression[Any], UnaryExpression[UUID]]:
         """Map whitelisted sort_by and sort_order to SQLAlchemy order_by clauses with nulls last"""
-        column_map: dict[LibrarySortBy, InstrumentedAttribute[Any]] = {
-            LibrarySortBy.UPDATED_AT: UserMovieEntry.updated_at,
-            LibrarySortBy.CREATED_AT: UserMovieEntry.created_at,
-            LibrarySortBy.PERSONAL_RATING: UserMovieEntry.personal_rating,
-            LibrarySortBy.WATCHED_AT: UserMovieEntry.watched_at,
-        }
-        target_col = column_map[sort_by]
+        target_col = cls._SORT_COLUMNS[sort_by]
         primary_order = (
             target_col.desc().nulls_last()
             if sort_order is SortOrder.DESC

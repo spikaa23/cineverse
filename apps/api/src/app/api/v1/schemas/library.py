@@ -4,16 +4,9 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.api.v1.schemas.movies import BACKDROP_SIZE, POSTER_SIZE, TMDB_IMAGE_BASE_URL
+from app.api.v1.schemas.movies import BACKDROP_SIZE, POSTER_SIZE, build_tmdb_image_url
 from app.infrastructure.models.library import MediaStatus, UserMovieEntry
 from app.infrastructure.models.movie import Genre, Movie
-
-
-def _resolve_image_url(path: str | None, size: str) -> str | None:
-    """Convert a relative TMDB path stored in PostgreSQL into a full CDN URL"""
-    if not path:
-        return None
-    return f"{TMDB_IMAGE_BASE_URL}/{size}{path}"
 
 
 class AddLibraryEntryRequest(BaseModel):
@@ -135,8 +128,8 @@ class LibraryMovieResponse(BaseModel):
             overview=movie.overview,
             release_date=movie.release_date,
             runtime=movie.runtime,
-            poster_url=_resolve_image_url(movie.poster_path, POSTER_SIZE),
-            backdrop_url=_resolve_image_url(movie.backdrop_path, BACKDROP_SIZE),
+            poster_url=build_tmdb_image_url(movie.poster_path, POSTER_SIZE),
+            backdrop_url=build_tmdb_image_url(movie.backdrop_path, BACKDROP_SIZE),
             original_language=movie.original_language,
             tmdb_vote_average=movie.tmdb_vote_average,
             genres=[LibraryGenreResponse.from_orm_model(genre) for genre in movie.genres],
