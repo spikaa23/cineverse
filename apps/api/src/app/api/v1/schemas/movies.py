@@ -15,7 +15,7 @@ POSTER_SIZE = "w500"
 BACKDROP_SIZE = "w1280"
 
 
-def _build_image_url(path: str | None, size: str) -> str | None:
+def build_tmdb_image_url(path: str | None, size: str) -> str | None:
     """Resolve a relative TMDB image path into a full CDN URL"""
     if not path:
         return None
@@ -56,8 +56,8 @@ class MovieSummaryResponse(BaseModel):
             title=dto.title,
             overview=dto.overview,
             release_date=dto.release_date,
-            poster_url=_build_image_url(dto.poster_path, POSTER_SIZE),
-            backdrop_url=_build_image_url(dto.backdrop_path, BACKDROP_SIZE),
+            poster_url=build_tmdb_image_url(dto.poster_path, POSTER_SIZE),
+            backdrop_url=build_tmdb_image_url(dto.backdrop_path, BACKDROP_SIZE),
             original_language=dto.original_language,
             vote_average=dto.vote_average,
             popularity=dto.popularity,
@@ -108,8 +108,8 @@ class MovieDetailsResponse(BaseModel):
             overview=dto.overview,
             release_date=dto.release_date,
             runtime=dto.runtime,
-            poster_url=_build_image_url(dto.poster_path, POSTER_SIZE),
-            backdrop_url=_build_image_url(dto.backdrop_path, BACKDROP_SIZE),
+            poster_url=build_tmdb_image_url(dto.poster_path, POSTER_SIZE),
+            backdrop_url=build_tmdb_image_url(dto.backdrop_path, BACKDROP_SIZE),
             original_language=dto.original_language,
             vote_average=dto.vote_average,
             popularity=dto.popularity,
