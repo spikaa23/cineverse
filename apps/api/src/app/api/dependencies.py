@@ -17,12 +17,15 @@ from app.infrastructure.redis import get_redis_client
 from app.infrastructure.repositories.catalog_cache import CatalogCache
 from app.infrastructure.repositories.library import LibraryRepository
 from app.infrastructure.repositories.movie import MovieRepository
+from app.infrastructure.repositories.stats import StatsRepository
+from app.infrastructure.repositories.stats_cache import StatsCache
 from app.infrastructure.repositories.token_store import RefreshTokenStore
 from app.infrastructure.repositories.user import UserRepository
 from app.infrastructure.tmdb.client import TMDBClient
 from app.services.auth import AuthService
 from app.services.catalog import CatalogService
 from app.services.library import LibraryService
+from app.services.stats import StatsService
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 DBSessionDep = Annotated[AsyncSession, Depends(get_db_session)]
@@ -138,6 +141,7 @@ CatalogServiceDep = Annotated[CatalogService, Depends(get_catalog_service)]
 
 def get_library_service(
     session: DBSessionDep,
+    redis: RedisDep,
     catalog_service: CatalogServiceDep,
 ) -> LibraryService:
     """Assemble LibraryService sharing the request-scoped DB session with CatalogService"""
@@ -145,7 +149,22 @@ def get_library_service(
         session=session,
         library_repo=LibraryRepository(session),
         catalog_service=catalog_service,
+        stats_cache=StatsCache(redis),
     )
 
 
 LibraryServiceDep = Annotated[LibraryService, Depends(get_library_service)]
+
+
+def get_stats_service(
+    session: DBSessionDep,
+    redis: RedisDep,
+) -> StatsService:
+    """Assemble StatsService with analytical repository and Redis cache"""
+    return StatsService(
+        stats_repo=StatsRepository(session),
+        stats_cache=StatsCache(redis),
+    )
+
+
+StatsServiceDep = Annotated[StatsService, Depends(get_stats_service)]
