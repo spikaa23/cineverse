@@ -17,6 +17,8 @@ from app.infrastructure.redis import get_redis_client
 from app.infrastructure.repositories.catalog_cache import CatalogCache
 from app.infrastructure.repositories.library import LibraryRepository
 from app.infrastructure.repositories.movie import MovieRepository
+from app.infrastructure.repositories.recommendation import RecommendationRepository
+from app.infrastructure.repositories.recommendation_cache import RecommendationCache
 from app.infrastructure.repositories.stats import StatsRepository
 from app.infrastructure.repositories.stats_cache import StatsCache
 from app.infrastructure.repositories.token_store import RefreshTokenStore
@@ -25,6 +27,7 @@ from app.infrastructure.tmdb.client import TMDBClient
 from app.services.auth import AuthService
 from app.services.catalog import CatalogService
 from app.services.library import LibraryService
+from app.services.recommendations import RecommendationService
 from app.services.stats import StatsService
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -150,6 +153,7 @@ def get_library_service(
         library_repo=LibraryRepository(session),
         catalog_service=catalog_service,
         stats_cache=StatsCache(redis),
+        recommendation_cache=RecommendationCache(redis),
     )
 
 
@@ -168,3 +172,21 @@ def get_stats_service(
 
 
 StatsServiceDep = Annotated[StatsService, Depends(get_stats_service)]
+
+
+def get_recommendation_service(
+    session: DBSessionDep,
+    redis: RedisDep,
+    catalog_service: CatalogServiceDep,
+    tmdb_client: TMDBClientDep,
+) -> RecommendationService:
+    """Assemble RecommendationService with taste repository, cache, and dependencies"""
+    return RecommendationService(
+        recommendation_repo=RecommendationRepository(session),
+        recommendation_cache=RecommendationCache(redis),
+        catalog_service=catalog_service,
+        tmdb_client=tmdb_client,
+    )
+
+
+RecommendationServiceDep = Annotated[RecommendationService, Depends(get_recommendation_service)]

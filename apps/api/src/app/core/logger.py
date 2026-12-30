@@ -65,7 +65,10 @@ def setup_logging(settings: Settings) -> None:
     )
 
     logging.basicConfig(handlers=[InterceptHandler()], level=0, force=True)
+
     logging.getLogger("redis").setLevel(logging.INFO)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
+    logging.getLogger("hpack").setLevel(logging.WARNING)
 
     for logger_name in ("uvicorn", "uvicorn.error", "uvicorn.access", "sqlalchemy.engine.Engine"):
         target_logger = logging.getLogger(logger_name)

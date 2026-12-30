@@ -128,3 +128,42 @@ async def test_client_raises_external_service_error_after_exhausting_timeouts() 
         await client._http.aclose()  # noqa: SLF001
 
     assert attempts == 3
+
+
+async def test_discover_movies() -> None:
+    """Verify discover_movies returns expected results"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/3/discover/movie"
+        assert request.url.params["with_genres"] == "878|12"
+        assert request.url.params["vote_count.gte"] == "150"
+        assert request.url.params["sort_by"] == "popularity.desc"
+        assert request.url.params["include_video"] == "false"
+        return httpx.Response(
+            200,
+            json={
+                "page": 1,
+                "total_pages": 1,
+                "total_results": 1,
+                "results": [
+                    {
+                        "id": 438631,
+                        "title": "Dune",
+                        "release_date": "2021-09-15",
+                        "vote_average": 7.8,
+                        "popularity": 180.0,
+                        "genre_ids": [878, 12],
+                    }
+                ],
+            },
+        )
+
+    client = _make_client(httpx.MockTransport(handler))
+    try:
+        result = await client.discover_movies(with_genres=[878, 12], min_vote_count=150)
+    finally:
+        await client._http.aclose()  # noqa: SLF001
+
+    assert result.total_results == 1
+    assert result.results[0].id == 438631
+    assert result.results[0].genre_ids == [878, 12]

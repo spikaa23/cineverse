@@ -12,6 +12,7 @@ from app.infrastructure.repositories.library import (
     LibrarySortBy,
     SortOrder,
 )
+from app.infrastructure.repositories.recommendation_cache import RecommendationCache
 from app.infrastructure.repositories.stats_cache import StatsCache
 from app.services.catalog import CatalogService
 
@@ -28,11 +29,13 @@ class LibraryService:
         library_repo: LibraryRepository,
         catalog_service: CatalogService,
         stats_cache: StatsCache | None = None,
+        recommendation_cache: RecommendationCache | None = None,
     ) -> None:
         self._session = session
         self._library_repo = library_repo
         self._catalog_service = catalog_service
         self._stats_cache = stats_cache
+        self._recommendation_cache = recommendation_cache
 
     async def add_entry(
         self,
@@ -74,7 +77,7 @@ class LibraryService:
                 note=note,
             )
             await self._session.commit()
-            await self._invalidate_stats(user_id)
+            await self._invalidate_user_caches(user_id)
         except IntegrityError as exc:
             await self._session.rollback()
             raise ConflictError("Movie is already in your library") from exc
@@ -167,7 +170,7 @@ class LibraryService:
             entry.note = note
 
         await self._session.commit()
-        await self._invalidate_stats(user_id)
+        await self._invalidate_user_caches(user_id)
 
         reloaded = await self._library_repo.get_by_id_for_user(
             entry_id=entry.id,
@@ -186,7 +189,7 @@ class LibraryService:
         if not deleted:
             raise NotFoundError("Library entry not found")
         await self._session.commit()
-        await self._invalidate_stats(user_id)
+        await self._invalidate_user_caches(user_id)
 
     @staticmethod
     def _validate_rating_invariant(
@@ -202,7 +205,9 @@ class LibraryService:
         if status is not MediaStatus.WATCHED:
             raise BadRequestError("Personal rating can only be set for watched movies")
 
-    async def _invalidate_stats(self, user_id: UUID) -> None:
-        """Invalidate cached analytics for user after a committed library change"""
+    async def _invalidate_user_caches(self, user_id: UUID) -> None:
+        """Invalidate cached user analytics and recommendations after a committed write"""
         if self._stats_cache is not None:
             await self._stats_cache.invalidate(user_id)
+        if self._recommendation_cache is not None:
+            await self._recommendation_cache.invalidate(user_id)
