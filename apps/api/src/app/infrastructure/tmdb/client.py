@@ -210,3 +210,31 @@ class TMDBClient:
             params={"language": language},
         )
         return response.genres
+
+    async def discover_movies(
+        self,
+        *,
+        with_genres: list[int] | None = None,
+        sort_by: Literal["popularity.desc", "vote_average.desc"] = "popularity.desc",
+        min_vote_count: int = 100,
+        page: int = 1,
+        language: str = "en-US",
+        include_adult: bool = False,
+    ) -> TMDBPaginatedMoviesResponse:
+        """Discover candidate movies on TMDB based on genres, popularity, and vote count"""
+        params: dict[str, str | int | bool] = {
+            "sort_by": sort_by,
+            "vote_count.gte": min_vote_count,
+            "page": page,
+            "language": language,
+            "include_adult": include_adult,
+            "include_video": False,
+        }
+        if with_genres:
+            params["with_genres"] = "|".join(str(genre_id) for genre_id in with_genres)
+
+        return await self._get(
+            "/discover/movie",
+            TMDBPaginatedMoviesResponse,
+            params=params,
+        )
